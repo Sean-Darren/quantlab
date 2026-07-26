@@ -5,6 +5,24 @@ from ta.momentum import RSIIndicator
 from ta.trend import SMAIndicator
 from ta.volatility import AverageTrueRange, BollingerBands
 import numpy as np
+from typing import TypedDict
+
+class IndicatorsPayload(TypedDict):
+    rsi: float
+    sma_10: float
+    sma_30: float
+
+class MarketStepPayload(TypedDict):
+    step_index: int
+    total_steps: int
+    progress_pct: float
+    timestamp: str
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: int
+    indicators: IndicatorsPayload
 
 def build_market_data_matrix(ticker: str, startDate: str, endDate: str) -> pd.DataFrame:
 
@@ -38,7 +56,7 @@ def build_market_data_matrix(ticker: str, startDate: str, endDate: str) -> pd.Da
 
     return df
 
-def get_single_market_step(df: pd.DataFrame, stepIndex: int) -> dict:
+def get_single_market_step(df: pd.DataFrame, stepIndex: int) -> MarketStepPayload:
 
     totalSteps = len(df)
     row = df.iloc[stepIndex]
@@ -46,9 +64,9 @@ def get_single_market_step(df: pd.DataFrame, stepIndex: int) -> dict:
     progressPCT = round(((stepIndex + 1) / totalSteps) * 100, 2)
 
     return {
-        "stepIndex": stepIndex,
-        "total": totalSteps,
-        "progressPCT": progressPCT,
+        "step_index": stepIndex,
+        "total_steps": totalSteps,
+        "progress_pct": progressPCT,
         "timestamp": row.name.strftime("%Y-%m-%d"),
         "open": float(row["Open"]),
         "high": float(row["High"]),
