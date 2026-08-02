@@ -24,6 +24,13 @@ class MarketStepPayload(TypedDict):
     volume: int
     indicators: IndicatorsPayload
 
+def normalize_ticker(ticker: str) -> str:
+    t = ticker.strip().upper()
+
+    if t.isdigit() and "." not in t:
+        return f"{t}.HK"
+    return t
+
 def build_market_data_matrix(ticker: str, startDate: str, endDate: str) -> pd.DataFrame:
 
     df = yf.download(ticker, start = startDate, end = endDate)
