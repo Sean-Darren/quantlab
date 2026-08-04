@@ -61,8 +61,8 @@ def analyze_sentiment(
             aws_secret_access_key=secret_key,
         )
         body = {
-            "messages": [{"role": "user", "content": [{"text": user_prompt}]}],
-            "inferenceConfig": {"maxTokens": 256, "temperature": 0.2},
+            "messages": [{"role": "user", "content": "Your prompt here"}],
+            "max_tokens": 1024,
         }
         response = client.invoke_model(
             modelId=model_id,
