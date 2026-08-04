@@ -1,7 +1,9 @@
 import asyncio
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from app.data.data_matrix import build_market_data_matrix, get_single_market_step
+from app.ai.lstm_model import predict_return
+from app.ai.sentiment import analyze_sentiment
+from app.data.data_matrix import build_market_data_matrix, get_single_market_step, normalize_ticker
 
 app = FastAPI(title="QuantLab Simulation")
 
