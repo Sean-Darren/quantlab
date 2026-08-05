@@ -67,3 +67,20 @@ export function isSimulationTick(
 ): msg is SimulationTick {
   return "step_index" in msg && "execution" in msg;
 }
+
+export interface ChartMarker {
+  time: string;
+  position: "belowBar" | "aboveBar";
+  color: string;
+  shape: "arrowUp" | "arrowDown";
+  text: string;
+}
+
+export interface TradeLogEntry {
+  step_index: number;
+  timestamp: string;
+  action: "BUY" | "SELL";
+  shares: number;
+  price: number;
+  portfolio_value: number;
+}
