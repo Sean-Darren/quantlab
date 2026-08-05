@@ -31,9 +31,9 @@ def normalize_ticker(ticker: str) -> str:
         return f"{t}.HK"
     return t
 
-def build_market_data_matrix(ticker: str, startDate: str, endDate: str) -> pd.DataFrame:
+def build_market_data_matrix(ticker: str, start_date: str, end_date: str) -> pd.DataFrame:
 
-    df = yf.download(ticker, start = startDate, end = endDate)
+    df = yf.download(ticker, start = start_date, end = end_date)
 
     if (df.empty):
         raise ValueError(f"No data returned for ticket {ticker}. Please re-check the ticker, start date, and end date")
@@ -91,7 +91,7 @@ def get_single_market_step(df: pd.DataFrame, stepIndex: int) -> MarketStepPayloa
 if __name__ == "__main__":
     test_ticker = "0700.HK"
     data_matrix = build_market_data_matrix(
-        test_ticker, startDate="2025-01-01", endDate="2026-01-01"
+        test_ticker, start_date="2025-01-01", end_date="2026-01-01"
     )
 
     print(data_matrix[["Close", "RSI", "SMA_10"]].head())

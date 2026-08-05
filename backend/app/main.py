@@ -1,9 +1,11 @@
 import asyncio
+from typing import Any
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from app.ai.lstm_model import predict_return
 from app.ai.sentiment import analyze_sentiment
 from app.data.data_matrix import build_market_data_matrix, get_single_market_step, normalize_ticker
+from app.simulation.engine import (PortfolioSimulator, complete_session_sync, create_session_sync, decide_action, log_trade_sync)
 
 app = FastAPI(title="QuantLab Simulation")
 
@@ -25,49 +27,137 @@ app.add_middleware(
 def read_root():
     return {"status": "online", "message": "QuantLab API Engine Ready to Use"}
 
+def _param(params: dict[str, Any], *keys: str, default: Any = None) -> Any:
+    for key in keys:
+        if key in params and params[key] is not None:
+            return params[key]
+
+    return default
+
 @app.websocket("/ws/simulate")
 async def websocket_simulatiion(webSocket: WebSocket):
     await webSocket.accept()
+    session_id: str | None = None
+    simulator = PortfolioSimulator(initial_cash=100_000.0)
 
     try:
         params = await webSocket.receive_json()
-        ticker = params.get("ticker")
-        if not ticker:
+        ticker_raw = _param(params, "ticker")
+        start_date = _param(params, "start_date", "startDate")
+        end_date = _param(params, "end_date", "endDate")
+        strategy = str(_param(params, "strategy", default="RL_HYBRID"))
+        speed = float(_param(params, "speed", default=0.2))
+        sentiment_every = int(_param(params, "sentiment_every", default=5))
+
+        if not ticker_raw:
             await webSocket.send_json({"error": "Missing required field: ticker"})
             await webSocket.close()
             return
         
-        startDate = params.get("startDate")
-        if not startDate:
-            await webSocket.send_json({"error": "Missing required field: startDate"})
+        if not start_date or not end_date:
+            await webSocket.send_json({"error": "Missing required fields: start_date/end_date"})
             await webSocket.close()
             return
 
-        endDate = params.get("endDate")
-        if not endDate:
-            await webSocket.send_json({"error": "Missing required field: startDate"})
-            await webSocket.close()
-            return
+        
+        ticker = normalize_ticker(str(ticker_raw))
+        df = build_market_data_matrix(ticker, str(start_date), str(end_date))
+        total_steps = len(df)
 
-        speed = float(params.get("speed", 0.3))
+        session_id = await asyncio.to_thread(
+            create_session_sync,
+            ticker,
+            str(start_date),
+            str(end_date),
+            speed,
+            strategy,
+            simulator.cash,
+        )
+        last_sentiment = 0.0
 
-        df = build_market_data_matrix(ticker, startDate, endDate)
-        totSteps = len(df)
+        for i in range(total_steps):
+            step = get_single_market_step(df, i)
+            close = step["close"]
+            indicators = step["indicators"]
 
-        for i in range(totSteps):
-            payload = get_single_market_step(df, i)
-            payload["progressPCT"] = round(((i+1) / totSteps), 1)
+            predicted = predict_return(df, i)
+
+            if i == 0:
+                daily_return = 0.0
+            else:
+                prev_close = float(df.iloc[i - 1]["Close"])
+                daily_return = ((close - prev_close) / prev_close) * 100.0 if prev_close else 0.0
+
+            if i% max(sentiment_every, 1) == 0:
+                sentiment_result = await asyncio.to_thread(
+                    analyze_sentiment,
+                    ticker,
+                    None,
+                    daily_return,
+                )
+                last_sentiment = float(sentiment_result["sentiment_score"])
+
+            action_id= decide_action(
+                simulator, 
+                close = close,
+                rsi = indicators["rsi"],
+                sma_10 = indicators["sma_10"],
+                sma_30 = indicators["sma_30"],
+                predicted_return_pct = predicted,
+                sentiment_score = last_sentiment,
+            )
+
+            execution = simulator.apply_action(action_id, close)
+
+            payload: dict[str, Any] = {
+                **step,
+                "ai_signals": {
+                    "predicted_return_pct": predicted,
+                    "sentiment_score": last_sentiment,
+                },
+                "execution": {
+                    "action": execution["action"],
+                    "shares": execution["shares"],
+                    "price": execution["price"],
+                    "cash": execution["cash"],
+                    "portfolio_value": execution["portfolio_value"],
+                }
+            }
 
             await webSocket.send_json(payload)
+
+            if execution["action"] in ("BUY", "SELL"):
+                asyncio.create_task(
+                    asyncio.to_thread(
+                        log_trade_sync,
+                        session_id,
+                        step["step_index"],
+                        step["timestamp"],
+                        execution,
+                    )
+                )
             await asyncio.sleep(speed)
 
-        await webSocket.send_json({"status": "COMPLETED"})
+        await asyncio.to_thread(
+            complete_session_sync,
+            session_id,
+            simulator.portfolio_value(float(df.iloc[-1]["Close"])),
+        )
+
+        await webSocket.send_json({"status": "COMPLETED", "session_id": session_id})
 
     except WebSocketDisconnect:
         print("Client Disconnect")
     except Exception:
-        await webSocket.send_json({"error": str(Exception)})
-
+        try:
+            await webSocket.send_json({"error": str(Exception)})
+        except Exception:
+            pass
+        
     finally:
-        await webSocket.close()
+        try:
+            await webSocket.close()
+        except Exception:
+            pass
+
 
