@@ -1,0 +1,44 @@
+export interface IndicatorsPayload {
+  rsi: number;
+  sma_10: number;
+  sma_30: number;
+}
+
+export interface AiSignalsPayload {
+  predicted_return_pct: number;
+  sentiment_score: number;
+}
+
+export interface ExecutionPayload {
+  action: "HOLD" | "BUY" | "SELL";
+  shares: number;
+  price: number;
+  cash: number;
+  portfolio_value: number;
+}
+
+export interface SimulationTick {
+  step_index: number;
+  total_steps: number;
+  progress_pct: number;
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  indicators: IndicatorsPayload;
+  ai_signals: AiSignalsPayload;
+  execution: ExecutionPayload;
+}
+
+export interface SimulationConfig {
+  ticker: string;
+  start_date: string;
+  end_date: string;
+  strategy: "RL_HYBRID" | "LSTM_ONLY" | "SENTIMENT_ONLY" | "BUY_HOLD";
+  speed: number;
+  sentiment_every?: number;
+}
+
+export type WsStatus = "idle" | "connecting" | "running" | "completed" | "error";
