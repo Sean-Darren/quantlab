@@ -148,9 +148,9 @@ async def websocket_simulatiion(webSocket: WebSocket):
 
     except WebSocketDisconnect:
         print("Client Disconnect")
-    except Exception:
+    except Exception as e:
         try:
-            await webSocket.send_json({"error": str(Exception)})
+            await webSocket.send_json({"error": str(e)})
         except Exception:
             pass
         

@@ -11,7 +11,7 @@ class ExecutionState(TypedDict):
     price: float
     cash: float
     portfolio_value: float
-    comission: float
+    commission: float
 
 class PortfolioSimulator:
     """Applies Reinforcement Learning action with HK cost"""
@@ -31,7 +31,7 @@ class PortfolioSimulator:
         prev_value = self.portfolio_value(price)
         commission = 0.0
         executed = "HOLD"
-        shared_delta = 0.0
+        shares_delta = 0.0
 
         if action_id == 1:
             budget = prev_value * self.buy_fraction
@@ -46,32 +46,32 @@ class PortfolioSimulator:
                     self.cash -= total
                     self.position += shares
 
-                    comission = fee
+                    commission = fee
                     shares_delta = shares
                     executed = "BUY"
 
-            elif action_id == 2 and self.position > 0:
-                proceeds = self.position * price
-                fee = proceeds * self.sell_cost
-                self.cash += proceeds - fee
-                shares_delta = -self.position
-                comission = fee
-                self.position = 0.0
-                execcuted = "SELL"
+        elif action_id == 2 and self.position > 0:
+            proceeds = self.position * price
+            fee = proceeds * self.sell_cost
+            self.cash += proceeds - fee
+            shares_delta = -self.position
+            commission = fee
+            self.position = 0.0
+            executed = "SELL"
 
-            value = self.portfolio_value(price)
-            self.peak_value = max(self.peak_value, value)
+        value = self.portfolio_value(price)
+        self.peak_value = max(self.peak_value, value)
 
-            return {
-                "action": executed,
-                "shares": round(abs(shares_delta), 6),
-                "price": round(price, 6),
-                "cash": round(self.cash, 2),
-                "portfolio_value": round(value, 2),
-                "commission": round(commission, 6),
-            }
+        return {
+            "action": executed,
+            "shares": round(abs(shares_delta), 6),
+            "price": round(price, 6),
+            "cash": round(self.cash, 2),
+            "portfolio_value": round(value, 2),
+            "commission": round(commission, 6),
+        }
 
-def decide_action(personal: PortfolioSimulator, close: float, rsi: float, sma_10: float, sma_30: float, predicted_return_pct: float, sentiment_sccore: float) -> int:
+def decide_action(personal: PortfolioSimulator, close: float, rsi: float, sma_10: float, sma_30: float, predicted_return_pct: float, sentiment_score: float) -> int:
     return rl_manager.decide(
         cash = personal.cash,
         position = personal.position,
@@ -80,7 +80,7 @@ def decide_action(personal: PortfolioSimulator, close: float, rsi: float, sma_10
         sma_10 = sma_10,
         sma_30 = sma_30,
         predicted_return_pct=predicted_return_pct,
-        sentiment_score = sentiment_sccore,
+        sentiment_score = sentiment_score,
     )
 
 def create_session_sync(ticker: str, start_date: str, end_date: str, speed: float, strategy: str, initial_cash: float) -> str | None: 
@@ -131,17 +131,15 @@ def log_trade_sync(session_id: str | None, step_index: int, trade_timestamp: str
 
     try :
         client.table("trades").insert({
-            {
-                "session_id": session_id,
-                "step_index": step_index,
-                "trade_timestamp": trade_timestamp,
-                "action": execution["action"],
-                "shares": execution["shares"],
-                "price": execution["price"],
-                "cash": execution["cash"],
-                "portfolio_value": execution["portfolio_value"],
-                "commission": execution["commission"],
-            }
+            "session_id": session_id,
+            "step_index": step_index,
+            "trade_timestamp": trade_timestamp,
+            "action": execution["action"],
+            "shares": execution["shares"],
+            "price": execution["price"],
+            "cash": execution["cash"],
+            "portfolio_value": execution["portfolio_value"],
+            "commission": execution["commission"],
         }).execute()
     except Exception as e:
         print(f"supabase trade insert failed: {e}")
