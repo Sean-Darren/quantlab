@@ -41,4 +41,29 @@ export interface SimulationConfig {
   sentiment_every?: number;
 }
 
-export type WsStatus = "idle" | "connecting" | "running" | "completed" | "error";
+export type WsStatus =
+  | "idle"
+  | "connecting"
+  | "running"
+  | "completed"
+  | "error";
+
+export interface SimulationCompletedMessage {
+  status: "COMPLETED";
+  session_id: string | null;
+}
+
+export interface SimulationErrorMessage {
+  error: string;
+}
+
+export type SimulationWsMessage =
+  | SimulationTick
+  | SimulationCompletedMessage
+  | SimulationErrorMessage;
+
+export function isSimulationTick(
+  msg: SimulationWsMessage,
+): msg is SimulationTick {
+  return "step_index" in msg && "execution" in msg;
+}
