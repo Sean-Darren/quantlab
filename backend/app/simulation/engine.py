@@ -1,10 +1,13 @@
 from __future__ import annotations
 from datetime import datetime, timezone
-from typing import TypedDict
+from typing import Literal, TypedDict
 from uuid import UUID
 
 from app.ai.rl_agent import ACTION_LABELS, TradingEnv, rl_manager
 from app.core.supabase_client import getSupabase
+
+StrategyName = Literal["RL_HYBRID", "LSTM_ONLY", "SENTIMENT_ONLY", "BUY_HOLD"]
+VALID_STRATEGIES: frozenset[str] = frozenset({"RL_HYBRID", "LSTM_ONLY", "SENTIMENT_ONLY", "BUY_HOLD"})
 
 class ExecutionState(TypedDict):
     action: str
@@ -71,6 +74,62 @@ class PortfolioSimulator:
             "portfolio_value": round(value, 2),
             "commission": round(commission, 6),
         }
+
+def normalize_strategy(raw: str) -> StrategyName:
+    key = raw.strip().upper().replace("-", "_")
+    if key in VALID_STRATEGIES:
+        return key
+    return "RL_HYBRID"
+
+def _action_lstm_only(simulator: PortfolioSimulator, predicted_return_pct: float) -> int:
+    if simulator.position > 0 and predicted_return_pct < -0.5:
+        return 2
+
+    if simulator.position == 0 and predicted_return_pct > 0.3:
+        return 1
+
+    if simulator.position == 0 and predicted_return_pct > 0.8:
+        return 1
+
+    return 0
+
+def _action_sentiment_only(simulator: PortfolioSimulator, sentiment_score: float) -> int:
+    if simulator.position > 0 and sentiment_score < -0.3:
+        return 2
+
+    if simulator.position == 0 and sentiment_score > 0.1:
+        return 1
+
+    return 0
+
+def _action_buy_hold(simulator: PortfolioSimulator, step_index: int) -> int:
+    if step_index == 0 and simulator.position == 0:
+        return 1
+    
+    return 0
+
+def decide_action_for_strategy(strategy: str, simulator: PortfolioSimulator, *, step_index: int, close: float, rsi: float, sma_10: float, sma_30: float, predicted_return_pct: float, sentiment_score: float) -> int:
+    name = normalize_strategy(strategy)
+
+    if name == "LSTM_ONLY":
+        return _action_lstm_only(simulator, predicted_return_pct)
+
+    if name == "SENTIMENT_ONLY":
+        return _action_sentiment_only(simulator, sentiment_score)
+
+    if name == "BUY_HOLD":
+        return _action_buy_hold(simulator, step_index)
+
+    return rl_manager.decide(
+        cash=simulator.cash,
+        position=simulator.position,
+        close=close,
+        rsi=rsi,
+        sma_10=sma_10,
+        sma_30=sma_30,
+        predicted_return_pct=predicted_return_pct,
+        sentiment_score=sentiment_score,
+    )
 
 def decide_action(personal: PortfolioSimulator, close: float, rsi: float, sma_10: float, sma_30: float, predicted_return_pct: float, sentiment_score: float) -> int:
     return rl_manager.decide(
