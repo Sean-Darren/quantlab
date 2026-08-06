@@ -1,11 +1,10 @@
 import yfinance as yf
 import pandas as pd
-import ta
 from ta.momentum import RSIIndicator
 from ta.trend import SMAIndicator
-from ta.volatility import AverageTrueRange, BollingerBands
-import numpy as np
 from typing import TypedDict
+
+MIN_TRADING_BARS = 31
 
 class IndicatorsPayload(TypedDict):
     rsi: float
@@ -32,6 +31,7 @@ def normalize_ticker(ticker: str) -> str:
     return t
 
 def build_market_data_matrix(ticker: str, start_date: str, end_date: str) -> pd.DataFrame:
+    ticker = normalize_ticker(ticker)
 
     df = yf.download(ticker, start = start_date, end = end_date)
 
@@ -43,23 +43,25 @@ def build_market_data_matrix(ticker: str, start_date: str, end_date: str) -> pd.
 
     df.ffill(inplace=True)
 
-    closeSeries = df["Close"].squeeze()
-    highSeries = df["High"].squeeze()
-    lowSeries = df["Low"].squeeze()
+    if len(df) < MIN_TRADING_BARS:
+        raise ValueError(
+            f"Not enough trading days ({len(df)} bars) between {start_date} and {end_date}. "
+            f"Widen the range to at least ~{MIN_TRADING_BARS} sessions (SMA 30 needs 30 days)."
+        )
 
+    closeSeries = df["Close"].squeeze()
     df["RSI"] = RSIIndicator(close = closeSeries, window=14).rsi()
 
     df["SMA_10"] = SMAIndicator(close = closeSeries, window = 10).sma_indicator()
     df["SMA_30"] = SMAIndicator(close = closeSeries, window = 30).sma_indicator()
 
-    bb = BollingerBands(close = closeSeries, window = 20, window_dev = 2)
-    df["BBL"] = bb.bollinger_lband()
-    df["BBM"] = bb.bollinger_mavg()
-    df["BBU"] = bb.bollinger_hband()
-
-    df["ATR"] = AverageTrueRange(high = highSeries, low = lowSeries, close = closeSeries, window = 14).average_true_range()
-
     df.dropna(inplace=True)
+
+    if df.empty:
+        raise ValueError(
+            f"No usable rows for {ticker} after indicators. "
+            "Try a longer date range (at least ~2 months of trading days)."
+        )
 
     return df
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, type MutableRefObject } from "react";
 import { useSimulationStore } from "@/store/simulationStore";
 import type { SimulationConfig, SimulationWsMessage } from "@/types/trading";
 import { isSimulationTick } from "@/types/trading";
@@ -8,20 +8,30 @@ import { isSimulationTick } from "@/types/trading";
 const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8000/ws/simulate";
 
+function closeSocket(wsRef: MutableRefObject<WebSocket | null>) {
+  const existing = wsRef.current;
+  if (!existing) return;
+  existing.onclose = null;
+  existing.onerror = null;
+  existing.onmessage = null;
+  existing.onopen = null;
+  existing.close();
+  wsRef.current = null;
+}
+
 export function useSimulationWebSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const { reset, setStatus, setConfig, appendTick, setCompleted } =
     useSimulationStore();
 
   const stop = useCallback(() => {
-    wsRef.current?.close();
-    wsRef.current = null;
+    closeSocket(wsRef);
     setStatus("idle");
   }, [setStatus]);
 
   const start = useCallback(
     (config: SimulationConfig) => {
-      stop();
+      closeSocket(wsRef);
       reset();
       setConfig(config);
       setStatus("connecting");
@@ -30,6 +40,7 @@ export function useSimulationWebSocket() {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (wsRef.current !== ws) return;
         setStatus("running");
         ws.send(
           JSON.stringify({
@@ -38,34 +49,44 @@ export function useSimulationWebSocket() {
             end_date: config.end_date,
             strategy: config.strategy,
             speed: config.speed,
-            sentiment_every: config.sentiment_every ?? 5,
+            sentiment_every: config.sentiment_every ?? 50,
           }),
         );
       };
 
       ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data) as SimulationWsMessage;
+        if (wsRef.current !== ws) return;
+        let msg: SimulationWsMessage;
+        try {
+          msg = JSON.parse(ev.data) as SimulationWsMessage;
+        } catch {
+          setStatus("error", "Invalid message from simulation server");
+          return;
+        }
         if (isSimulationTick(msg)) {
           appendTick(msg);
           return;
         }
         if ("status" in msg && msg.status === "COMPLETED") {
           setCompleted(msg.session_id);
-          ws.close();
+          closeSocket(wsRef);
           return;
         }
         if ("error" in msg) {
           setStatus("error", msg.error);
-          ws.close();
+          closeSocket(wsRef);
         }
       };
 
-      ws.onerror = () => setStatus("error", "WebSocket connection failed");
+      ws.onerror = () => {
+        if (wsRef.current !== ws) return;
+        setStatus("error", "WebSocket connection failed");
+      };
       ws.onclose = () => {
-        wsRef.current = null;
+        if (wsRef.current === ws) wsRef.current = null;
       };
     },
-    [appendTick, reset, setCompleted, setConfig, setStatus, stop],
+    [appendTick, reset, setCompleted, setConfig, setStatus],
   );
 
   return { start, stop };
