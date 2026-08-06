@@ -36,7 +36,7 @@ export function RightSidebar() {
   return (
     <aside
       aria-label="Primary"
-      className="flex h-svh w-[6.75rem] shrink-0 flex-col items-center border-l border-white/8 bg-rail px-1.5 py-4 text-rail-ink"
+      className="flex self-start h-screen w-27 sticky top-0 shrink-0 flex-col items-center border-l border-white/8 bg-rail px-1.5 py-4 text-rail-ink"
     >
       <Link
         href="/"
