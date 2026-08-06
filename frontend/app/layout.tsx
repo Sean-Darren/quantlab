@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Saira } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const saira = Saira({
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-sans",
 });
 
 export const metadata: Metadata = {
@@ -29,14 +23,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn(
-        "h-full",
-        "antialiased",
-        geistSans.variable,
-        geistMono.variable,
-        "font-sans",
-        inter.variable,
-      )}
+      className={cn("h-full", "antialiased", saira.variable, "font-sans")}
     >
       <body className="min-h-screen flex flex-row bg-canvas text-ink">
         {/* left: page content */}
