@@ -10,9 +10,17 @@
   --color-border: oklch(0.35 0.02 280 / 0.35);
   --color-ink: #e8e8ec;
   --color-muted: #9a9ab0;
-  --color-rail: #c8c9dc;
-  --color-rail-ink: #1a1c27;
-  --color-rail-muted: #5c5e72;
+  /* Navigation rail (dark M3-style, right side) */
+  --color-rail: #1c1b1f;
+  --color-rail-ink: #e8e6ed;
+  --color-rail-muted: #9a96a4;
+  --color-rail-pill: #8689b1;
+  --color-rail-pill-hover: oklch(0.55 0.06 280 / 0.35);
+  --color-rail-pill-text: #f4f4f7;
+  --color-rail-frame: oklch(1 0 0 / 0.12);
+  --color-rail-search: #8689b1;
+  --color-rail-account: oklch(1 0 0 / 0.08);
+  --color-focus: #8689b1;
   --color-accent: #8689b1;
   --color-buy: #3dd68c;
   --color-sell: #f07178;
@@ -61,6 +69,14 @@
   --color-muted: var(--color-muted);
   --color-rail: var(--color-rail);
   --color-rail-ink: var(--color-rail-ink);
+  --color-rail-muted: var(--color-rail-muted);
+  --color-rail-pill: var(--color-rail-pill);
+  --color-rail-pill-hover: var(--color-rail-pill-hover);
+  --color-rail-pill-text: var(--color-rail-pill-text);
+  --color-rail-frame: var(--color-rail-frame);
+  --color-rail-search: var(--color-rail-search);
+  --color-rail-account: var(--color-rail-account);
+  --color-focus: var(--color-focus);
   --color-accent: var(--color-accent);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);

@@ -11,7 +11,7 @@ export default function Home() {
             Simulation Workbench
           </HyperText>
           <WordRotate
-            words={["Live backtest steam", "RL Hybrid"]}
+            words={["Live backtest steam", "Reinforcement Learning Hybrid"]}
             className="text-lg text-muted"
           />
         </header>
