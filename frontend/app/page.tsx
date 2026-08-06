@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { HyperText } from "@/components/ui/hyper-text";
 import { WordRotate } from "@/components/ui/word-rotate";
+import { ControlPanel } from "@/components/controls/ControlPanel";
 
 export default function Home() {
   return (
@@ -15,6 +16,8 @@ export default function Home() {
             className="text-lg text-muted"
           />
         </header>
+        <ControlPanel />
+        
       </main>
     </div>
   );
