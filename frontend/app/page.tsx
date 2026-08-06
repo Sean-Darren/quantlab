@@ -5,6 +5,8 @@ import { ControlPanel } from "@/components/controls/ControlPanel";
 import { TradingChart } from "@/components/chart/TradingChart";
 import { SentimentGauge } from "@/components/ai/SentimentGauge";
 import { PredictionBadge } from "@/components/ai/PredictionBadge";
+import { PerformanceMetrics } from "@/components/metrics/PerfomanceMetrics";
+import { TradeLog } from "@/components/trades/TradeLog";
 
 export default function Home() {
   return (
@@ -32,6 +34,8 @@ export default function Home() {
           <SentimentGauge />
           <PredictionBadge />
         </div>
+        <PerformanceMetrics />
+        <TradeLog />
       </main>
     </div>
   );
