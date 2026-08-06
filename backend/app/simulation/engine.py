@@ -1,4 +1,5 @@
 from __future__ import annotations
+from datetime import datetime, timezone
 from typing import TypedDict
 from uuid import UUID
 
@@ -161,7 +162,7 @@ def complete_session_sync(session_id: str | None, final_value: float) -> None:
             {
                 "status": "completed",
                 "final_portfolio_value": final_value,
-                "completed_at": "now()",
+                "completed_at": datetime.now(timezone.utc).isoformat(),
             }
         ).eq("id", session_id).execute()
 
