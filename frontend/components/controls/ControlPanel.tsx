@@ -3,6 +3,8 @@
 import { useSimulationStore } from "@/store/simulationStore";
 import { useSimulationWebSocket } from "@/hooks/useWebSocket";
 import type { SimulationConfig } from "@/types/trading";
+import { useSearchParams } from "next/navigation";
+import { parseStrategyParam, STRATEGY_CATALOG } from "@/lib/strategies";
 
 const DEFAULT_START = "2026-01-01";
 const DEFAULT_END = "2026-03-01";
@@ -21,6 +23,11 @@ export function ControlPanel() {
 
   const { start, stop } = useSimulationWebSocket();
 
+  const searchParams = useSearchParams();
+
+  const strategyFromURL =
+    parseStrategyParam(searchParams.get("strategy")) ?? "RL_HYBRID";
+
   const onStart = () => {
     const ticker = (
       document.getElementById("ticker") as HTMLInputElement
@@ -28,9 +35,8 @@ export function ControlPanel() {
     const start_date = (
       document.getElementById("start_date") as HTMLInputElement
     ).value;
-    const end_date = (
-      document.getElementById("end_date") as HTMLInputElement
-    ).value;
+    const end_date = (document.getElementById("end_date") as HTMLInputElement)
+      .value;
     const speed = Number(
       (document.getElementById("speed") as HTMLInputElement).value,
     );
@@ -124,9 +130,9 @@ export function ControlPanel() {
             defaultValue="RL_HYBRID"
             className="mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm"
           >
-            {strategies.map((s) => (
-              <option key={s} value={s}>
-                {s}
+            {STRATEGY_CATALOG.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.id}
               </option>
             ))}
           </select>
