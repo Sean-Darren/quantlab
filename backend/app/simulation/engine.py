@@ -1,7 +1,6 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal, TypedDict
-from uuid import UUID
 
 from app.ai.rl_agent import ACTION_LABELS, TradingEnv, rl_manager
 from app.core.supabase_client import getSupabase
@@ -131,17 +130,17 @@ def decide_action_for_strategy(strategy: str, simulator: PortfolioSimulator, *, 
         sentiment_score=sentiment_score,
     )
 
-def decide_action(personal: PortfolioSimulator, close: float, rsi: float, sma_10: float, sma_30: float, predicted_return_pct: float, sentiment_score: float) -> int:
-    return rl_manager.decide(
-        cash = personal.cash,
-        position = personal.position,
-        close = close,
-        rsi = rsi, 
-        sma_10 = sma_10,
-        sma_30 = sma_30,
-        predicted_return_pct=predicted_return_pct,
-        sentiment_score = sentiment_score,
-    )
+# def decide_action(personal: PortfolioSimulator, close: float, rsi: float, sma_10: float, sma_30: float, predicted_return_pct: float, sentiment_score: float) -> int:
+#     return rl_manager.decide(
+#         cash = personal.cash,
+#         position = personal.position,
+#         close = close,
+#         rsi = rsi, 
+#         sma_10 = sma_10,
+#         sma_30 = sma_30,
+#         predicted_return_pct=predicted_return_pct,
+#         sentiment_score = sentiment_score,
+#     )
 
 def create_session_sync(ticker: str, start_date: str, end_date: str, speed: float, strategy: str, initial_cash: float) -> str | None: 
     client = getSupabase()
