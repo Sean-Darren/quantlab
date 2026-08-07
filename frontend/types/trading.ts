@@ -84,3 +84,30 @@ export interface TradeLogEntry {
   price: number;
   portfolio_value: number;
 }
+
+export interface SimulationSession {
+  id: string;
+  ticker: string;
+  start_date: string;
+  end_date: string;
+  speed: number;
+  status: string;
+  initial_cash: number;
+  final_portfolio_value: number | null;
+  completed_at: string | null;
+  created_at?: string | null;
+  metadata?: { strategy?: string } | null;
+}
+
+export interface PersistedTrade {
+  id?: string;
+  session_id: string;
+  step_index: number;
+  trade_timestamp: string;
+  action: "BUY" | "SELL";
+  shares: number;
+  price: number;
+  cash: number;
+  portfolio_value: number;
+  commission?: number;
+}
