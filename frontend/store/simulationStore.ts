@@ -18,6 +18,7 @@ interface SimulationState {
   setConfig: (config: SimulationConfig) => void;
   appendTick: (tick: SimulationTick) => void;
   setCompleted: (sessionId: string | null) => void;
+  setTradesFromHistory: (trades: TradeLogEntry[]) => void;
 }
 
 export const useSimulationStore = create<SimulationState>((set) => ({
@@ -54,4 +55,9 @@ export const useSimulationStore = create<SimulationState>((set) => ({
       return { ticks: [...s.ticks, tick], trades };
     }),
   setCompleted: (sessionId) => set({ status: "completed", sessionId }),
+  setTradesFromHistory: (trades, sessionId?: string | null) =>
+    set({
+      trades,
+      ...(sessionId !== undefined ? { sessionId } : {}),
+    }),
 }));
