@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.ai.lstm_model import predict_return
 from app.ai.sentiment import analyze_sentiment
 from app.data.data_matrix import build_market_data_matrix, get_single_market_step, normalize_ticker
-from app.simulation.engine import (PortfolioSimulator, complete_session_sync, create_session_sync, decide_action, log_trade_sync)
+from app.simulation.engine import (PortfolioSimulator, complete_session_sync, create_session_sync, decide_action_for_strategy, log_trade_sync, normalize_strategy)
 
 app = FastAPI(title="QuantLab Simulation")
 
@@ -46,7 +46,7 @@ async def websocket_simulatiion(webSocket: WebSocket):
         ticker_raw = _param(params, "ticker")
         start_date = _param(params, "start_date", "startDate")
         end_date = _param(params, "end_date", "endDate")
-        strategy = str(_param(params, "strategy", default="RL_HYBRID"))
+        strategy = normalize_strategy(str(_param(params, "strategy", default="RL_HYBRID")))
         speed = float(_param(params, "speed", default=0.2))
         sentiment_every = int(_param(params, "sentiment_every", default=5))
 
@@ -75,6 +75,7 @@ async def websocket_simulatiion(webSocket: WebSocket):
             simulator.cash,
         )
         last_sentiment = 0.0
+        needs_sentiment = strategy in ("RL_HYBRID", "SENTIMENT_ONLY")
 
         for i in range(total_steps):
             step = get_single_market_step(df, i)
@@ -89,17 +90,15 @@ async def websocket_simulatiion(webSocket: WebSocket):
                 prev_close = float(df.iloc[i - 1]["Close"])
                 daily_return = ((close - prev_close) / prev_close) * 100.0 if prev_close else 0.0
 
-            if i% max(sentiment_every, 1) == 0:
-                sentiment_result = await asyncio.to_thread(
-                    analyze_sentiment,
-                    ticker,
-                    None,
-                    daily_return,
-                )
+            if needs_sentiment and i % max(sentiment_every, 1) == 0:
+                sentiment_result = await asyncio.to_thread(analyze_sentiment, ticker, None, daily_return)
+
                 last_sentiment = float(sentiment_result["sentiment_score"])
 
-            action_id= decide_action(
-                simulator, 
+            action_id= decide_action_for_strategy(
+                strategy,
+                simulator,
+                step_index = i, 
                 close = close,
                 rsi = indicators["rsi"],
                 sma_10 = indicators["sma_10"],
