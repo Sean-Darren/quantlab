@@ -228,4 +228,44 @@ def complete_session_sync(session_id: str | None, final_value: float) -> None:
         print(f"supabase session completion failed: {e}")
         return None
 
+def list_session_sync(limit: int = 20) -> list[dict]:
+    client = getSupabase()
 
+    if client is None:
+        print("can't get the supabase")
+        return []
+
+    try:
+        result = (
+            client.table("simulation_sessions").select(
+                "id, ticker, start_date, end_date, speed, status, "
+                "initial_cash, final_portfolio_value, completed_at, metadata, created_at"
+            ).order("created_at", desc=True).limit(max(1, min(limit, 100))).execute()
+        )
+
+        return list(result.data or [])
+
+    except Exception as e:
+        print(f"supabase list sessions failed: {e}")
+        return []
+
+def list_trades_for_session_sync(session_id: str) -> list[dict]:
+    client = getSupabase()
+
+    if client is None:
+        print("can't get the supabase")
+        return []
+
+    try:
+        result = (
+            client.table("trades").select(
+                "id, session_id, step_index, trade_timestamp, action, "
+                "shares, price, cash, portfolio_value, commission"
+            ).eq("session_id", session_id).order("step_index", desc=False).execute()
+        )
+
+        return list(result.data or [])
+
+    except Exception as e:
+        print(f"supabase list trades failed: {e}")
+        return []

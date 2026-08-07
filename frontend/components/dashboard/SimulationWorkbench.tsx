@@ -6,6 +6,7 @@ import { SentimentGauge } from "@/components/ai/SentimentGauge";
 import { PredictionBadge } from "@/components/ai/PredictionBadge";
 import { PerformanceMetrics } from "@/components/metrics/PerformanceMetrics";
 import { TradeLog } from "@/components/trades/TradeLog";
+import { SessionHistory } from "@/components/history/SessionHistory";
 
 const DEFAULT_ROTATE_WORDS = [
   "Live backtest stream",
@@ -25,7 +26,9 @@ export function SimulationWorkbench({
   return (
     <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
       <header>
-        <HyperText className="text-5xl tracking-tight text-ink">{title}</HyperText>
+        <HyperText className="text-5xl tracking-tight text-ink">
+          {title}
+        </HyperText>
         <WordRotate words={rotateWords} className="text-lg text-muted" />
       </header>
       <ControlPanel />
@@ -36,6 +39,7 @@ export function SimulationWorkbench({
       </div>
       <PerformanceMetrics />
       <TradeLog />
+      <SessionHistory />
     </main>
   );
 }
