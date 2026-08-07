@@ -1,11 +1,12 @@
 import asyncio
 from typing import Any
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from app.ai.lstm_model import predict_return
 from app.ai.sentiment import analyze_sentiment
 from app.data.data_matrix import build_market_data_matrix, get_single_market_step, normalize_ticker
-from app.simulation.engine import (PortfolioSimulator, complete_session_sync, create_session_sync, decide_action_for_strategy, log_trade_sync, normalize_strategy)
+from app.simulation.engine import (PortfolioSimulator, complete_session_sync, create_session_sync, decide_action_for_strategy, log_trade_sync, normalize_strategy, list_session_sync, list_trades_for_session_sync)
+from backend.app.core.supabase_client import getSupabase
 
 app = FastAPI(title="QuantLab Simulation")
 
@@ -34,6 +35,27 @@ def _param(params: dict[str, Any], *keys: str, default: Any = None) -> Any:
             return params[key]
 
     return default
+
+@app.get("/api/sessions")
+async def list_sessions(limit: int = Query(20, ge=1, le=100)):
+    client = getSupabase()
+
+    if client is None:
+        raise HTTPException(status_code=503, detail="supabase is not configured")
+
+    rows = await asyncio.to_thread(list_session_sync, limit)
+    return {"sessions": rows}
+
+@app.get("/api/sessions/{session_id}/trades")
+async def list_session_trades(session_id: str):
+    client = getSupabase()
+    
+    if client is None:
+        raise HTTPException(status_code=503, detail="supabase is not configured")
+
+    rows = await asyncio.to_thread(list_trades_for_session_sync, session_id)
+    return {"session_id": session_id, "trades": rows}
+    
 
 @app.websocket("/ws/simulate")
 async def websocket_simulatiion(webSocket: WebSocket):
