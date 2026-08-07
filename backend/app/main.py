@@ -6,7 +6,7 @@ from app.ai.lstm_model import predict_return
 from app.ai.sentiment import analyze_sentiment
 from app.data.data_matrix import build_market_data_matrix, get_single_market_step, normalize_ticker
 from app.simulation.engine import (PortfolioSimulator, complete_session_sync, create_session_sync, decide_action_for_strategy, log_trade_sync, normalize_strategy, list_session_sync, list_trades_for_session_sync)
-from backend.app.core.supabase_client import getSupabase
+from app.core.supabase_client import getSupabase
 
 app = FastAPI(title="QuantLab Simulation")
 
