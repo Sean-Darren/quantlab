@@ -2,6 +2,7 @@ import asyncio
 from typing import Any
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from app.api.evaluation import router as evaluation_router
 from app.ai.lstm_model import predict_return
 from app.ai.sentiment import analyze_sentiment
 from app.data.data_matrix import build_market_data_matrix, get_single_market_step, normalize_ticker
@@ -9,6 +10,7 @@ from app.simulation.engine import (PortfolioSimulator, complete_session_sync, cr
 from app.core.supabase_client import getSupabase
 
 app = FastAPI(title="QuantLab Simulation")
+app.include_router(evaluation_router)
 
 
 origins = [

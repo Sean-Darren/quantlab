@@ -1,3 +1,4 @@
+import { PolicyEvaluation } from "@/components/controls/PolicyEvaluation";
 import { HyperText } from "@/components/ui/hyper-text";
 import { WordRotate } from "@/components/ui/word-rotate";
 import { ControlPanel } from "@/components/controls/ControlPanel";
@@ -31,6 +32,7 @@ export function SimulationWorkbench({
         </HyperText>
         <WordRotate words={rotateWords} className="text-lg text-muted" />
       </header>
+      <PolicyEvaluation />
       <ControlPanel />
       <TradingChart />
       <div className="grid gap-4 md:grid-cols-2">
